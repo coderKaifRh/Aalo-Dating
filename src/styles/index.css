@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #FF4D78;
+  --color-primary-hover: #E63965;
+  --color-primary-soft: #FFF0F4;
+  --color-secondary: #8B5CF6;
+  --color-secondary-hover: #7C3AED;
+  --color-secondary-soft: #F5F3FF;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F8FAFC;
+  --color-surface-dark: #111827;
+  --color-ink: #202124;
+  --color-ink-muted: #5F6368;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.gradient-brand {
+  background: linear-gradient(135deg, #FF4D78 0%, #8B5CF6 100%);
+}
+
+.gradient-brand-soft {
+  background: linear-gradient(135deg, rgba(255, 77, 120, 0.08) 0%, rgba(139, 92, 246, 0.08) 100%);
+}

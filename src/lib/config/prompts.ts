@@ -1,0 +1,31 @@
+export const PROFILE_PROMPT_QUESTIONS = [
+  'My ideal Sunday in the city looks like...',
+  'The way to win me over is...',
+  'Two truths and a lie...',
+  'A song or artist I have on repeat right now...',
+  'My favorite comfort food is...',
+  'I am looking for someone who...',
+  'The most spontaneous thing I have ever done...',
+  'A non-negotiable for me is...',
+] as const;
+
+export const HOBBY_OPTIONS = [
+  'Live Music',
+  'Art & Museums',
+  'Photography',
+  'Specialty Coffee',
+  'Chai & Tea',
+  'Street Food',
+  'Cooking',
+  'Travel',
+  'Cinema & Films',
+  'Reading',
+  'Cricket',
+  'Football',
+  'Fitness & Gym',
+  'Hiking & Nature',
+  'Gaming',
+  'Technology',
+  'Yoga',
+  'Cycling',
+] as const;
