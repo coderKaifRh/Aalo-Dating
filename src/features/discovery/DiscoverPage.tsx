@@ -150,12 +150,7 @@ export const DiscoverPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Discover</h1>
-          <p className="text-xs text-slate-500">
-            Arrow keys: ← Pass • → Like • ↑ Super Like • Z Rewind
-          </p>
-        </div>
+        <h1 className="font-display text-2xl font-bold">Discover</h1>
         <button
           type="button"
           onClick={() => void handleBoost()}
