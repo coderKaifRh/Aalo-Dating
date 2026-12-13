@@ -212,8 +212,8 @@ export const AppShell: React.FC = () => {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 md:pl-64 pb-20 md:pb-8">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+      <main className="flex-1 md:pl-64 pb-24 md:pb-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 md:py-6">
           <Outlet />
         </div>
       </main>
@@ -221,7 +221,7 @@ export const AppShell: React.FC = () => {
       {/* Mobile Bottom Nav */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-100 flex items-center justify-around h-16 px-1"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-100 flex items-center justify-around min-h-16 px-1 pb-[env(safe-area-inset-bottom)]"
       >
         {NAV_ITEMS.slice(0, 5).map((item) => (
           <NavLink

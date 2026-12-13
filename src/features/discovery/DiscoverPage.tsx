@@ -148,9 +148,9 @@ export const DiscoverPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold">Discover</h1>
+        <h1 className="font-display text-xl md:text-2xl font-bold">Discover</h1>
         <button
           type="button"
           onClick={() => void handleBoost()}
@@ -206,7 +206,7 @@ export const DiscoverPage: React.FC = () => {
               }}
               className="cursor-grab active:cursor-grabbing rounded-3xl overflow-hidden bg-white shadow-2xl border border-slate-100 select-none"
             >
-              <div className="relative h-[440px] bg-slate-200">
+              <div className="relative h-[clamp(230px,42dvh,380px)] md:h-[440px] bg-slate-200">
                 {(() => {
                   const primaryPhoto = currentCard.photos.find((p) => p.is_primary) ?? currentCard.photos[0];
                   return primaryPhoto && signedUrls[primaryPhoto.storage_path] ? (
@@ -234,7 +234,7 @@ export const DiscoverPage: React.FC = () => {
                   </span>
                 )}
 
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-6 text-white">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 md:p-6 text-white">
                   <div className="flex items-center gap-2">
                     <h2 className="font-display text-2xl font-bold">
                       {currentCard.display_name}
@@ -253,7 +253,7 @@ export const DiscoverPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-5 space-y-3">
+              <div className="p-4 md:p-5 space-y-2.5 md:space-y-3">
                 <p className="text-sm text-slate-700 line-clamp-2">{currentCard.bio || 'No bio added yet.'}</p>
                 {currentCard.prompts && currentCard.prompts[0] && (
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100">
@@ -282,7 +282,7 @@ export const DiscoverPage: React.FC = () => {
           </AnimatePresence>
 
           {/* Action Buttons */}
-          <div className="mt-5 flex items-center justify-center gap-4">
+          <div className="mt-3 md:mt-5 flex items-center justify-center gap-4">
             <button
               type="button"
               onClick={() => void handleRewind()}
