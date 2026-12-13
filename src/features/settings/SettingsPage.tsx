@@ -4,6 +4,7 @@ import { Globe, ShieldAlert, Sliders, Trash2, EyeOff } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useToast } from '@/components/common/Toast';
 import { supabase } from '@/lib/supabase/client';
+import { deleteCurrentAccount } from '@/services/accountService';
 import { ALL_CITIES } from '@/lib/config/regions';
 import type { DiscoveryLocation, Gender, UserPreferences, UserPrivacySettings } from '@/types/database';
 
@@ -78,11 +79,12 @@ export const SettingsPage: React.FC = () => {
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
-      const { error } = await supabase.functions.invoke('delete-account', {
-        body: { reason: 'User initiated deletion from settings' },
-      });
-      if (error) throw error;
-      await signOut();
+      await deleteCurrentAccount('User initiated deletion from settings');
+      try {
+        await signOut();
+      } catch {
+        await supabase.auth.signOut({ scope: 'local' });
+      }
       notify('Account deleted', 'info');
       navigate('/');
     } catch (err) {

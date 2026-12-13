@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 Deno.serve(async (req) => {
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
 
     // Clean up storage objects owned by user
     for (const bucket of ['profile-photos', 'verification-selfies']) {
-      const { data: files } = await adminClient.storage.from(bucket).list(user.id);
+      const { data: files } = await adminClient.storage.from(bucket).list(user.id, { limit: 1000 });
       if (files && files.length > 0) {
         const paths = files.map((f) => `${user.id}/${f.name}`);
         await adminClient.storage.from(bucket).remove(paths);
@@ -58,6 +59,7 @@ Deno.serve(async (req) => {
     // Delete auth user (cascades to profiles & all relational data)
     const { error: deleteErr } = await adminClient.auth.admin.deleteUser(user.id);
     if (deleteErr) {
+      console.error('[delete-account] deleteUser error', deleteErr);
       return new Response(JSON.stringify({ error: 'Failed to delete account' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
