@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
-  Sparkles,
   Heart,
   Video,
   Globe,
@@ -108,10 +107,6 @@ export const LandingPage: React.FC = () => {
         <div className="absolute inset-0 gradient-brand-soft -z-10" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
           <div>
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-rose-200 text-xs font-semibold text-[#FF4D78] shadow-sm mb-6">
-              <Sparkles className="w-3.5 h-3.5" />
-              Launching in Bangladesh • All Features Free Forever
-            </span>
             <h1 className="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-[#202124] leading-[1.08]">
               Meaningful connections,{' '}
               <span className="bg-gradient-to-r from-[#FF4D78] to-[#8B5CF6] bg-clip-text text-transparent">
