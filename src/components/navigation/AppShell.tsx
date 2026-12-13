@@ -144,20 +144,43 @@ export const AppShell: React.FC = () => {
       {/* Mobile Top Bar */}
       <header className="md:hidden sticky top-0 z-30 h-14 bg-white border-b border-slate-100 px-4 flex items-center justify-between">
         <BrandLogo size="sm" />
-        <button
-          type="button"
-          onClick={() => {
-            setShowNotifs((s) => !s);
-            if (!showNotifs) void markAllRead();
-          }}
-          aria-label="Notifications"
-          className="relative p-2 rounded-full hover:bg-slate-100 text-slate-600"
-        >
-          <Bell className="w-5 h-5" />
-          {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#FF4D78]" />
-          )}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setShowNotifs((s) => !s);
+              if (!showNotifs) void markAllRead();
+            }}
+            aria-label="Notifications"
+            className="relative p-2 rounded-full hover:bg-slate-100 text-slate-600"
+          >
+            <Bell className="w-5 h-5" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#FF4D78]" />
+            )}
+          </button>
+          <NavLink
+            to="/app/settings"
+            aria-label="Settings"
+            className={({ isActive }) =>
+              `p-2 rounded-full hover:bg-slate-100 ${isActive ? 'text-[#FF4D78]' : 'text-slate-600'}`
+            }
+          >
+            <Settings className="w-5 h-5" />
+          </NavLink>
+          <button
+            type="button"
+            onClick={async () => {
+              await signOut();
+              navigate('/');
+            }}
+            aria-label="Sign Out"
+            title="Sign Out"
+            className="p-2 rounded-full hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition-colors"
+          >
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
       </header>
 
       {/* Notification Drawer */}
