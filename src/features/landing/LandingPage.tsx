@@ -107,8 +107,7 @@ export const LandingPage: React.FC = () => {
             </h1>
             <p className="mt-6 text-lg text-slate-600 max-w-xl leading-relaxed">
               Meet genuine adults near you or across the globe. Enjoy unlimited likes, rewinds,
-              Super Likes, Passport, Incognito mode, and private video calls — built with
-              database-level privacy from day one.
+              Super Likes, and Incognito mode.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
