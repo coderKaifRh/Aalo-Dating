@@ -58,14 +58,6 @@ const FAQS = [
     q: 'Who can join Aalo?',
     a: 'Aalo is strictly for adults aged 18 and above. Age is validated server-side, and underage accounts are automatically restricted.',
   },
-  {
-    q: 'How does Aalo protect my location and photos?',
-    a: 'We never expose exact GPS coordinates publicly, strip EXIF/GPS metadata from uploaded photos, and serve private media using short-lived signed URLs.',
-  },
-  {
-    q: 'Is my identity verified when I verify my email?',
-    a: 'Email verification confirms your email address only. Profiles earn a Verified Badge only after completing selfie verification reviewed by our moderation team.',
-  },
 ];
 
 export const LandingPage: React.FC = () => {
