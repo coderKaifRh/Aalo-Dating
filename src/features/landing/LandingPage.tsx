@@ -244,11 +244,10 @@ export const LandingPage: React.FC = () => {
               <Lock className="w-4 h-4" /> Safety & Privacy First
             </span>
             <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold">
-              Built with real database security, not marketing promises.
+              Designed for genuine connections and peace of mind.
             </h2>
             <p className="mt-4 text-slate-300 leading-relaxed">
-              Every message, match, and photo is protected by PostgreSQL Row Level Security,
-              server-side EXIF stripping, and strict anti-abuse controls.
+              Your comfort comes first with verified profiles, private messaging, and simple tools to stay in control.
             </p>
             <div className="mt-6">
               <Link
@@ -259,11 +258,10 @@ export const LandingPage: React.FC = () => {
               </Link>
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid sm:grid-cols-3 gap-4">
             {[
               { title: 'Selfie Verification', desc: 'Optional pose-matched selfie review by moderators.' },
               { title: 'One-Tap Block & Report', desc: 'Immediately sever contact and alert our safety queue.' },
-              { title: 'Zero GPS Leaks', desc: 'Fuzzy city-level coordinates only; EXIF data stripped.' },
               { title: 'Full Account Deletion', desc: 'Delete your profile, messages, and stored photos anytime.' },
             ].map((card) => (
               <div key={card.title} className="p-5 rounded-2xl bg-white/5 border border-white/10">
