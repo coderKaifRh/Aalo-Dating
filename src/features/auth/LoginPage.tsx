@@ -43,7 +43,12 @@ export const LoginPage: React.FC = () => {
         navigate('/verify-email');
         return;
       }
-      navigate('/app/discover');
+      const { data: admin } = await supabase
+        .from('admin_roles')
+        .select('role')
+        .eq('user_id', data.user.id)
+        .maybeSingle();
+      navigate(admin?.role ? '/app/admin' : '/app/discover');
     } finally {
       setLoading(false);
     }

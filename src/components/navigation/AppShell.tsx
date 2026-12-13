@@ -145,6 +145,18 @@ export const AppShell: React.FC = () => {
       <header className="md:hidden sticky top-0 z-30 h-14 bg-white border-b border-slate-100 px-4 flex items-center justify-between">
         <BrandLogo size="sm" />
         <div className="flex items-center gap-1">
+          {adminRole && (
+            <NavLink
+              to="/app/admin"
+              aria-label="Moderation Admin"
+              title="Moderation Admin"
+              className={({ isActive }) =>
+                `p-2 rounded-full hover:bg-slate-100 ${isActive ? 'text-[#FF4D78]' : 'text-slate-600'}`
+              }
+            >
+              <Shield className="w-5 h-5" />
+            </NavLink>
+          )}
           <button
             type="button"
             onClick={() => {
