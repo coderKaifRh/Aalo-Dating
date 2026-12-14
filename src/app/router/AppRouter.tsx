@@ -20,12 +20,31 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { AdminDashboardPage } from '@/features/moderation/AdminDashboardPage';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isEmailVerified, isLoading } = useAuth();
+  const { user, profile, isEmailVerified, isLoading, signOut } = useAuth();
   if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Loading Aalo...</div>;
   }
   if (!user) return <Navigate to="/login" replace />;
   if (!isEmailVerified) return <Navigate to="/verify-email" replace />;
+  if (profile && profile.account_status !== 'active') {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl border border-slate-100 text-center space-y-4">
+          <h1 className="font-display text-2xl font-bold text-slate-900">Account Restricted</h1>
+          <p className="text-sm text-slate-600">
+            Your account status is currently <span className="font-semibold">{profile.account_status}</span>. Please contact support@aalo.app for assistance.
+          </p>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="px-6 py-2.5 rounded-full text-sm font-semibold text-white gradient-brand"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
   return <>{children}</>;
 };
 
