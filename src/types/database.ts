@@ -93,6 +93,7 @@ export interface DiscoveryProfileCard {
   }>;
   liked_me?: boolean;
   super_liked_me?: boolean;
+  is_new_profile?: boolean;
 }
 
 export interface UserPreferences {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, type PanInfo } from 'framer-motion';
 import {
@@ -30,6 +30,8 @@ export const DiscoverPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [cards, setCards] = useState<DiscoveryProfileCard[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [includeExplored, setIncludeExplored] = useState(false);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [expandedCard, setExpandedCard] = useState<DiscoveryProfileCard | null>(null);
@@ -40,17 +42,20 @@ export const DiscoverPage: React.FC = () => {
   } | null>(null);
   const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
   const [boostActiveUntil, setBoostActiveUntil] = useState<string | null>(null);
+  const isDraggingRef = useRef(false);
 
-  const loadDeck = useCallback(async () => {
+  const loadDeck = useCallback(async (explored = includeExplored) => {
     setLoading(true);
     try {
       const { data, error } = await supabase.rpc('get_discovery_profiles', {
         p_limit: 20,
         p_mode: 'discover',
+        p_include_explored: explored,
       });
       if (error) throw error;
       const list = (data ?? []) as DiscoveryProfileCard[];
       setCards(list);
+      setCurrentIndex(0);
 
       const photoPaths = list.flatMap((c) => c.photos.map((p) => p.storage_path));
       if (photoPaths.length > 0) {
@@ -62,19 +67,37 @@ export const DiscoverPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [includeExplored, notify]);
 
   useEffect(() => {
-    void loadDeck();
-  }, [loadDeck]);
+    void loadDeck(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const currentCard = cards[0] ?? null;
+  const currentCard = cards[currentIndex] ?? null;
+
+  const handleStartAgain = useCallback(async () => {
+    setIncludeExplored(true);
+    await loadDeck(true);
+    notify('Starting again!', 'success', 'New profiles appear first, followed by previously explored ones.');
+  }, [loadDeck, notify]);
+
+  const handlePrevProfile = useCallback(() => {
+    setExpandedCard(null);
+    setCurrentIndex((i) => Math.max(0, i - 1));
+  }, []);
+
+  const handleNextProfile = useCallback(() => {
+    setExpandedCard(null);
+    setCurrentIndex((i) => Math.min(cards.length, i + 1));
+  }, [cards.length]);
 
   const handleSwipe = useCallback(
     async (direction: SwipeDirection) => {
       if (!currentCard) return;
       const target = currentCard;
-      setCards((prev) => prev.slice(1));
+      const swipedIdx = currentIndex;
+      setCards((prev) => prev.filter((_, idx) => idx !== swipedIdx));
       setExpandedCard(null);
 
       try {
@@ -91,11 +114,15 @@ export const DiscoverPage: React.FC = () => {
         }
       } catch (err) {
         // Restore card on failure
-        setCards((prev) => [target, ...prev]);
+        setCards((prev) => {
+          const next = [...prev];
+          next.splice(swipedIdx, 0, target);
+          return next;
+        });
         notify('Swipe failed', 'error', err instanceof Error ? err.message : 'Try again');
       }
     },
-    [currentCard, notify]
+    [currentCard, currentIndex, notify]
   );
 
   const handleRewind = useCallback(async () => {
@@ -107,11 +134,11 @@ export const DiscoverPage: React.FC = () => {
         return;
       }
       notify('Swipe rewound!', 'success', 'Reloading discovery deck...');
-      await loadDeck();
+      await loadDeck(includeExplored);
     } catch (err) {
       notify('Rewind failed', 'error', err instanceof Error ? err.message : 'Try again');
     }
-  }, [loadDeck, notify]);
+  }, [includeExplored, loadDeck, notify]);
 
   const handleBoost = async () => {
     try {
@@ -132,19 +159,36 @@ export const DiscoverPage: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (matchedModal || reportTarget) return;
-      if (e.key === 'ArrowLeft') void handleSwipe('pass');
+      if (e.key === '[' || (e.altKey && e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        handlePrevProfile();
+      } else if (e.key === ']' || (e.altKey && e.key === 'ArrowRight')) {
+        e.preventDefault();
+        handleNextProfile();
+      } else if (e.key === 'ArrowLeft') void handleSwipe('pass');
       else if (e.key === 'ArrowRight') void handleSwipe('like');
       else if (e.key === 'ArrowUp') void handleSwipe('super_like');
       else if (e.key.toLowerCase() === 'z') void handleRewind();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSwipe, handleRewind, matchedModal, reportTarget]);
+  }, [handleNextProfile, handlePrevProfile, handleSwipe, handleRewind, matchedModal, reportTarget]);
+
+  const onDragStart = () => {
+    isDraggingRef.current = true;
+  };
 
   const onDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (info.offset.x > 110) void handleSwipe('like');
-    else if (info.offset.x < -110) void handleSwipe('pass');
-    else if (info.offset.y < -110) void handleSwipe('super_like');
+    if (info.offset.x > 80 || info.velocity.x > 400) {
+      void handleSwipe('like');
+    } else if (info.offset.x < -80 || info.velocity.x < -400) {
+      void handleSwipe('pass');
+    } else if (info.offset.y < -80 || info.velocity.y < -400) {
+      void handleSwipe('super_like');
+    }
+    window.setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 120);
   };
 
   return (
@@ -166,12 +210,22 @@ export const DiscoverPage: React.FC = () => {
       ) : !currentCard ? (
         <div className="max-w-md mx-auto bg-white rounded-3xl p-10 text-center border border-slate-100 shadow-sm space-y-4">
           <Sparkles className="w-10 h-10 text-[#FF4D78] mx-auto" />
-          <h2 className="font-display text-xl font-bold">You&apos;re all caught up</h2>
+          <h2 className="font-display text-xl font-bold">All Explored!</h2>
           <p className="text-sm text-slate-600">
-            No profiles match your current filters (mutual gender preference, age range, and distance).
-            Adjust your Discovery Filters or Passport city in Settings to see more people.
+            You&apos;ve explored all profiles matching your current filters. Start again to revisit profiles
+            — newly added profiles will always appear first.
           </p>
-          <div className="flex items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {cards.length > 0 && (
+              <button
+                type="button"
+                onClick={handlePrevProfile}
+                className="px-5 py-2.5 rounded-full text-sm font-semibold border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </button>
+            )}
             <button
               type="button"
               onClick={() => navigate('/app/settings')}
@@ -181,26 +235,63 @@ export const DiscoverPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => void loadDeck()}
-              className="px-6 py-2.5 rounded-full text-sm font-semibold text-white gradient-brand"
+              onClick={() => void handleStartAgain()}
+              className="px-6 py-2.5 rounded-full text-sm font-semibold text-white gradient-brand shadow-md shadow-[#FF4D78]/25"
             >
-              Refresh Deck
+              Start Again
             </button>
           </div>
         </div>
       ) : (
         <div className="max-w-md mx-auto">
+          {/* Quick Previous / Next Navigation Bar */}
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={handlePrevProfile}
+              disabled={currentIndex <= 0}
+              aria-label="Previous profile"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition-colors"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Previous
+            </button>
+
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span>
+                {currentIndex + 1} / {cards.length}
+              </span>
+              {includeExplored && currentCard.is_new_profile && (
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
+                  New
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextProfile}
+              aria-label="Next profile"
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
+            >
+              Next
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+
           <AnimatePresence mode="wait">
             <motion.div
               key={currentCard.id}
               drag
               dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
               dragElastic={0.8}
+              onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ opacity: 0, scale: 0.92 }}
-              onTap={() => {
+              onClick={() => {
+                if (isDraggingRef.current) return;
                 setExpandedPhotoIdx(0);
                 setExpandedCard(currentCard);
               }}
