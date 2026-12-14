@@ -128,16 +128,6 @@ export const DiscoverPage: React.FC = () => {
     notify('Starting again!', 'success', 'New profiles appear first, followed by previously explored ones.');
   }, [loadDeck, notify]);
 
-  const handlePrevProfile = useCallback(() => {
-    setExpandedCard(null);
-    setCurrentIndex((i) => Math.max(0, i - 1));
-  }, []);
-
-  const handleNextProfile = useCallback(() => {
-    setExpandedCard(null);
-    setCurrentIndex((i) => Math.min(cards.length, i + 1));
-  }, [cards.length]);
-
   const handleSwipe = useCallback(
     async (direction: SwipeDirection) => {
       if (!currentCard) return;
@@ -206,20 +196,14 @@ export const DiscoverPage: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (matchedModal || reportTarget) return;
-      if (e.key === '[' || (e.altKey && e.key === 'ArrowLeft')) {
-        e.preventDefault();
-        handlePrevProfile();
-      } else if (e.key === ']' || (e.altKey && e.key === 'ArrowRight')) {
-        e.preventDefault();
-        handleNextProfile();
-      } else if (e.key === 'ArrowLeft') void handleSwipe('pass');
+      if (e.key === 'ArrowLeft') void handleSwipe('pass');
       else if (e.key === 'ArrowRight') void handleSwipe('like');
       else if (e.key === 'ArrowUp') void handleSwipe('super_like');
       else if (e.key.toLowerCase() === 'z') void handleRewind();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleNextProfile, handlePrevProfile, handleSwipe, handleRewind, matchedModal, reportTarget]);
+  }, [handleSwipe, handleRewind, matchedModal, reportTarget]);
 
   const onDragStart = () => {
     isDraggingRef.current = true;
@@ -263,16 +247,6 @@ export const DiscoverPage: React.FC = () => {
             — newly added profiles will always appear first.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {cards.length > 0 && (
-              <button
-                type="button"
-                onClick={handlePrevProfile}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1.5"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                Previous
-              </button>
-            )}
             <button
               type="button"
               onClick={() => navigate('/app/settings')}
@@ -291,41 +265,6 @@ export const DiscoverPage: React.FC = () => {
         </div>
       ) : (
         <div className="max-w-md mx-auto">
-          {/* Quick Previous / Next Navigation Bar */}
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={handlePrevProfile}
-              disabled={currentIndex <= 0}
-              aria-label="Previous profile"
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none shadow-sm transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Previous
-            </button>
-
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-              <span>
-                {currentIndex + 1} / {cards.length}
-              </span>
-              {includeExplored && currentCard.is_new_profile && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">
-                  New
-                </span>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleNextProfile}
-              aria-label="Next profile"
-              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
-            >
-              Next
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
           <AnimatePresence mode="wait">
             <motion.div
               key={currentCard.id}
