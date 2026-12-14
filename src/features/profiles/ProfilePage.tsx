@@ -38,6 +38,10 @@ export const ProfilePage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [verificationStatus, setVerificationStatus] = useState<{
+    status: 'pending' | 'approved' | 'rejected';
+    rejection_reason?: string | null;
+  } | null>(null);
 
   const {
     register,
@@ -76,7 +80,14 @@ export const ProfilePage: React.FC = () => {
       supabase.from('user_photos').select('*').eq('user_id', user.id).order('position'),
       supabase.from('interests').select('*').order('category'),
       supabase.from('user_interests').select('interest_id').eq('user_id', user.id),
-    ]).then(async ([phRes, intRes, uiRes]) => {
+      supabase
+        .from('verification_requests')
+        .select('status, rejection_reason')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]).then(async ([phRes, intRes, uiRes, verRes]) => {
       const ph = (phRes.data ?? []) as UserPhoto[];
       setPhotos(ph);
       if (ph.length > 0) {
@@ -85,6 +96,11 @@ export const ProfilePage: React.FC = () => {
       }
       setInterests((intRes.data ?? []) as Interest[]);
       setSelectedInterestIds((uiRes.data ?? []).map((r: { interest_id: string }) => r.interest_id));
+      if (verRes.data) {
+        setVerificationStatus(
+          verRes.data as { status: 'pending' | 'approved' | 'rejected'; rejection_reason?: string | null }
+        );
+      }
     });
   }, [user?.id]);
 
@@ -193,17 +209,43 @@ export const ProfilePage: React.FC = () => {
   const handleSelfieVerification = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user?.id) return;
+    if (photos.length === 0) {
+      setVerificationStatus({
+        status: 'rejected',
+        rejection_reason: 'Please upload at least one profile photo first so we can match your face.',
+      });
+      e.target.value = '';
+      return;
+    }
     setVerifying(true);
     try {
       const uploaded = await uploadValidatedImage(file, 'verification-selfies');
-      const { error } = await supabase.from('verification_requests').insert({
-        user_id: user.id,
-        verification_type: 'selfie',
-        selfie_storage_path: uploaded.storage_path,
-        pose_prompt: 'Look directly at the camera with a natural smile',
+      const { data: inserted, error } = await supabase
+        .from('verification_requests')
+        .insert({
+          user_id: user.id,
+          verification_type: 'selfie',
+          selfie_storage_path: uploaded.storage_path,
+          pose_prompt: 'Look directly at the camera with a natural smile',
+        })
+        .select('id')
+        .single();
+      if (error || !inserted) throw error ?? new Error('Failed to create verification request');
+
+      const { data: fnData } = await supabase.functions.invoke('verify-selfie', {
+        body: { requestId: inserted.id },
       });
-      if (error) throw error;
-      notify('Verification submitted', 'success', 'A moderator will review your selfie shortly.');
+
+      if (fnData?.status === 'approved') {
+        setVerificationStatus({ status: 'approved' });
+        await refreshProfile();
+        notify('Profile verified!', 'success');
+      } else if (fnData?.status === 'rejected') {
+        setVerificationStatus({ status: 'rejected', rejection_reason: fnData.reason });
+      } else {
+        setVerificationStatus({ status: 'pending' });
+        notify('Verification submitted', 'success', 'A moderator will review your selfie shortly.');
+      }
     } catch (err) {
       notify('Submission failed', 'error', err instanceof Error ? err.message : 'Try again');
     } finally {
@@ -331,12 +373,29 @@ export const ProfilePage: React.FC = () => {
               ) : (
                 <>
                   <p className="mt-2 text-xs text-slate-600">
-                    Upload a clear selfie looking at the camera. Moderators review requests; verification photos are private and deleted within 30 days.
+                    Take a clear selfie looking directly at the camera with a natural smile. Our automated check compares it with your primary photo.
                   </p>
+                  {verificationStatus?.status === 'pending' && (
+                    <p className="mt-2 text-xs font-medium text-amber-600">
+                      Status: Pending moderator review.
+                    </p>
+                  )}
+                  {verificationStatus?.status === 'rejected' && (
+                    <p className="mt-2 text-xs font-medium text-rose-600">
+                      {verificationStatus.rejection_reason || 'Verification not approved. Please try again.'}
+                    </p>
+                  )}
                   <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold cursor-pointer hover:bg-slate-50">
                     {verifying && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Submit Verification Selfie
-                    <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleSelfieVerification} disabled={verifying} />
+                    {verifying ? 'Verifying...' : 'Take / Upload Verification Selfie'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="user"
+                      className="hidden"
+                      onChange={handleSelfieVerification}
+                      disabled={verifying}
+                    />
                   </label>
                 </>
               )}
