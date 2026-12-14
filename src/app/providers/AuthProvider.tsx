@@ -74,12 +74,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile((prof as Profile | null) ?? null);
     setAdminRole((admin?.role as AdminRole | undefined) ?? null);
 
-    // Update last_active_at silently if profile exists
+    // Update last_active_at silently at most once every 5 minutes to reduce DB write load
     if (prof) {
-      void supabase
-        .from('profiles')
-        .update({ last_active_at: new Date().toISOString() })
-        .eq('id', uid);
+      const lastActiveMs = prof.last_active_at ? new Date(prof.last_active_at).getTime() : 0;
+      if (Date.now() - lastActiveMs > 5 * 60 * 1000) {
+        void supabase
+          .from('profiles')
+          .update({ last_active_at: new Date().toISOString() })
+          .eq('id', uid);
+      }
     }
   }, []);
 
