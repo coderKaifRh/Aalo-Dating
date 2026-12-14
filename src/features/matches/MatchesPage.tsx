@@ -110,7 +110,7 @@ export const MatchesPage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold">Your Matches</h1>
-        <p className="text-sm text-slate-600">Mutual connections ready for conversation or video call.</p>
+        <p className="text-sm text-slate-600">Mutual connections ready to start a conversation.</p>
       </div>
 
       {loading ? (

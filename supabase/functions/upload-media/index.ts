@@ -1,9 +1,32 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get('Origin') ?? '';
+  const allowedRaw = Deno.env.get('ALLOWED_ORIGINS') ?? '';
+  const allowedList = allowedRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  let allowOrigin = 'null';
+  if (allowedList.length > 0) {
+    if (allowedList.includes(origin)) allowOrigin = origin;
+  } else if (
+    /^https?:\/\/localhost(:\d+)?$/.test(origin) ||
+    /^https:\/\/[a-z0-9-]+\.(vercel\.app|pages\.dev)$/.test(origin)
+  ) {
+    allowOrigin = origin;
+  }
+
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function detectImageType(bytes: Uint8Array): 'image/jpeg' | 'image/png' | 'image/webp' | null {
   if (bytes.length < 12) return null;
@@ -68,7 +91,63 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
   return bytes;
 }
 
+/**
+ * Strips PNG metadata chunks (eXIf, tEXt, iTXt, zTXt) while preserving image data.
+ */
+function stripPngMetadata(bytes: Uint8Array): Uint8Array {
+  const METADATA_CHUNKS = new Set(['eXIf', 'tEXt', 'iTXt', 'zTXt']);
+  const out: number[] = Array.from(bytes.slice(0, 8));
+  let i = 8;
+  while (i + 12 <= bytes.length) {
+    const len = ((bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3]) >>> 0;
+    const totalLen = 12 + len;
+    if (i + totalLen > bytes.length) return bytes;
+    const type = String.fromCharCode(bytes[i + 4], bytes[i + 5], bytes[i + 6], bytes[i + 7]);
+    if (!METADATA_CHUNKS.has(type)) {
+      for (let j = i; j < i + totalLen; j++) out.push(bytes[j]);
+    }
+    i += totalLen;
+    if (type === 'IEND') break;
+  }
+  return new Uint8Array(out);
+}
+
+/**
+ * Strips WebP EXIF and XMP metadata chunks from RIFF container.
+ */
+function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 12) return bytes;
+  const chunks: Uint8Array[] = [];
+  let i = 12;
+  while (i + 8 <= bytes.length) {
+    const type = String.fromCharCode(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]);
+    const size = bytes[i + 4] | (bytes[i + 5] << 8) | (bytes[i + 6] << 16) | (bytes[i + 7] << 24);
+    const paddedSize = size + (size % 2);
+    const totalLen = 8 + paddedSize;
+    if (i + totalLen > bytes.length) return bytes;
+    if (type !== 'EXIF' && type !== 'XMP ') {
+      chunks.push(bytes.slice(i, i + totalLen));
+    }
+    i += totalLen;
+  }
+  const payloadLen = 4 + chunks.reduce((acc, c) => acc + c.length, 0);
+  const out = new Uint8Array(8 + payloadLen);
+  out.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
+  out[4] = payloadLen & 0xff;
+  out[5] = (payloadLen >> 8) & 0xff;
+  out[6] = (payloadLen >> 16) & 0xff;
+  out[7] = (payloadLen >> 24) & 0xff;
+  out.set([0x57, 0x45, 0x42, 0x50], 8); // WEBP
+  let offset = 12;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -132,7 +211,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    const cleanBytes = detectedMime === 'image/jpeg' ? stripJpegMetadata(rawBytes) : rawBytes;
+    const cleanBytes =
+      detectedMime === 'image/jpeg'
+        ? stripJpegMetadata(rawBytes)
+        : detectedMime === 'image/png'
+          ? stripPngMetadata(rawBytes)
+          : stripWebpMetadata(rawBytes);
     const ext = detectedMime === 'image/jpeg' ? 'jpg' : detectedMime === 'image/png' ? 'png' : 'webp';
     const fileId = crypto.randomUUID();
     const prefix = bucket === 'chat-attachments' && conversationId ? conversationId : user.id;
@@ -142,8 +226,8 @@ Deno.serve(async (req) => {
 
     // If chat attachment, verify participant authorization
     if (bucket === 'chat-attachments') {
-      if (!conversationId) {
-        return new Response(JSON.stringify({ error: 'conversationId required for chat attachments' }), {
+      if (!conversationId || !UUID_RE.test(conversationId)) {
+        return new Response(JSON.stringify({ error: 'Valid conversationId required for chat attachments' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });

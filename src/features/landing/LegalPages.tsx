@@ -46,7 +46,7 @@ export const SafetyPage: React.FC = () => (
   <LegalShell title="Safety Center">
     <p>Your safety is core to Aalo. Never share financial details, passwords, or OTP codes with anyone you meet online.</p>
     <ul className="list-disc pl-5 space-y-2">
-      <li>Use Aalo&apos;s built-in WebRTC video calling before meeting in person.</li>
+      <li>Keep conversations inside Aalo&apos;s built-in chat until you feel comfortable sharing personal details.</li>
       <li>Meet in public places in Dhaka, Chattogram, or your city for first meetings and inform a trusted friend.</li>
       <li>Use the Block and Report tools on any profile or message to sever contact immediately.</li>
     </ul>

@@ -5,6 +5,33 @@ export type MediaBucket = 'profile-photos' | 'chat-attachments' | 'verification-
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BYTES = 5 * 1024 * 1024;
 
+/**
+ * Re-encodes an image via Canvas to strip EXIF/GPS metadata when using client-side fallback.
+ */
+async function stripImageMetadataClientSide(file: File): Promise<Blob> {
+  if (typeof document === 'undefined' || typeof createImageBitmap === 'undefined') {
+    return file;
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('Failed to sanitize image'))),
+        file.type,
+        0.92
+      );
+    });
+  } finally {
+    bitmap.close();
+  }
+}
+
 export async function uploadValidatedImage(
   file: File,
   bucket: MediaBucket,
@@ -35,11 +62,12 @@ export async function uploadValidatedImage(
   const uid = userData.user?.id;
   if (!uid) throw new Error('Authentication required for upload');
 
+  const sanitizedBlob = await stripImageMetadataClientSide(file);
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   const prefix = bucket === 'chat-attachments' && conversationId ? conversationId : uid;
   const storagePath = `${prefix}/${crypto.randomUUID()}.${ext}`;
 
-  const { error: uploadErr } = await supabase.storage.from(bucket).upload(storagePath, file, {
+  const { error: uploadErr } = await supabase.storage.from(bucket).upload(storagePath, sanitizedBlob, {
     contentType: file.type,
     upsert: false,
   });
@@ -52,7 +80,7 @@ export async function uploadValidatedImage(
   return {
     storage_path: storagePath,
     mime_type: file.type,
-    byte_size: file.size,
+    byte_size: sanitizedBlob.size,
     signed_url: signed?.signedUrl ?? null,
   };
 }

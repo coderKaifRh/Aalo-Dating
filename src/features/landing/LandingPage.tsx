@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ShieldCheck,
   Heart,
-  Video,
+  MessageCircle,
   Globe,
   EyeOff,
   RotateCcw,
@@ -33,9 +33,9 @@ const FEATURES = [
     desc: 'Connect across Dhaka, Chattogram, Sylhet, or anywhere in the world before you travel.',
   },
   {
-    icon: Video,
-    title: 'Encrypted Video Calling',
-    desc: 'Meet safely face-to-face over WebRTC video before sharing personal phone numbers.',
+    icon: MessageCircle,
+    title: 'Real-Time Encrypted Chat',
+    desc: 'Connect safely in real time with read receipts and privacy-first photo sharing.',
   },
   {
     icon: EyeOff,
@@ -52,7 +52,7 @@ const FEATURES = [
 const FAQS = [
   {
     q: 'Are all premium-style features really free on Aalo?',
-    a: 'Yes. Unlimited likes, rewinds, seeing who liked you, Super Likes, Boost, Passport, Top Picks, Incognito mode, read receipts, and video calling are free for every verified adult user.',
+    a: 'Yes. Unlimited likes, rewinds, seeing who liked you, Super Likes, Boost, Passport, Top Picks, Incognito mode, and read receipts are free for every verified adult user.',
   },
   {
     q: 'Who can join Aalo?',
@@ -210,7 +210,7 @@ export const LandingPage: React.FC = () => {
             {[
               { step: '01', title: 'Verify & Personalize', desc: 'Confirm you are 18+, verify your email, and build an authentic profile with interests.' },
               { step: '02', title: 'Discover & Match', desc: 'Swipe with zero limits, filter by what matters, or use Passport to explore new cities.' },
-              { step: '03', title: 'Chat & Video Call', desc: 'Message in real time with read receipts, share photos safely, or start a WebRTC video call.' },
+              { step: '03', title: 'Chat & Connect', desc: 'Message in real time with read receipts and share photos safely with your matches.' },
             ].map((item) => (
               <div key={item.step} className="relative p-6 rounded-2xl border border-slate-100 bg-slate-50/50">
                 <span className="font-display text-3xl font-extrabold text-[#FF4D78]/25">{item.step}</span>

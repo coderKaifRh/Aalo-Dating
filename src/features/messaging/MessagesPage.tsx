@@ -6,7 +6,6 @@ import {
   Flag,
   Image as ImageIcon,
   Send,
-  Video,
   MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
@@ -15,7 +14,6 @@ import { supabase } from '@/lib/supabase/client';
 import { messageSchema } from '@/lib/validation/schemas';
 import { fetchSignedUrls, uploadValidatedImage } from '@/services/mediaService';
 import { formatLocalTimestamp } from '@/lib/config/regions';
-import { VideoCallModal } from '@/features/messaging/VideoCallModal';
 import { ReportBlockModal } from '@/features/moderation/ReportBlockModal';
 import type { ChatMessage } from '@/types/database';
 
@@ -40,7 +38,6 @@ export const MessagesPage: React.FC = () => {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
-  const [inCall, setInCall] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ userId: string; name: string; msgId?: string } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -322,14 +319,6 @@ export const MessagesPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setInCall(true)}
-                  aria-label="Start video call"
-                  className="p-2 rounded-full bg-violet-50 text-[#8B5CF6] hover:bg-violet-100"
-                >
-                  <Video className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
                   onClick={() => setReportTarget({ userId: activeConv.otherUserId, name: activeConv.otherName })}
                   aria-label="Report or block user"
                   className="p-2 rounded-full hover:bg-rose-50 text-slate-500 hover:text-rose-600"
@@ -398,16 +387,6 @@ export const MessagesPage: React.FC = () => {
           </>
         )}
       </div>
-
-      {inCall && activeConv && user?.id && (
-        <VideoCallModal
-          conversationId={activeConv.conversationId}
-          currentUserId={user.id}
-          peerUserId={activeConv.otherUserId}
-          peerName={activeConv.otherName}
-          onClose={() => setInCall(false)}
-        />
-      )}
 
       {reportTarget && (
         <ReportBlockModal
