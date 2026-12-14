@@ -15,6 +15,8 @@ import {
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { supabase } from '@/lib/supabase/client';
+import { initSoundUnlock, playNotificationSound } from '@/services/notificationSound';
+import { registerServiceWorker } from '@/services/pushService';
 import type { NotificationItem } from '@/types/database';
 
 const NAV_ITEMS = [
@@ -34,6 +36,14 @@ export const AppShell: React.FC = () => {
   const [showNotifs, setShowNotifs] = useState(false);
 
   useEffect(() => {
+    const cleanupSound = initSoundUnlock();
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      void registerServiceWorker();
+    }
+    return cleanupSound;
+  }, []);
+
+  useEffect(() => {
     if (!user?.id) return;
     supabase
       .from('notifications')
@@ -51,7 +61,9 @@ export const AppShell: React.FC = () => {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
         (payload) => {
-          setNotifications((prev) => [payload.new as NotificationItem, ...prev.slice(0, 14)]);
+          const item = payload.new as NotificationItem;
+          setNotifications((prev) => [item, ...prev.slice(0, 14)]);
+          playNotificationSound();
         }
       )
       .subscribe();

@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Globe, ShieldAlert, Sliders, Trash2, EyeOff } from 'lucide-react';
+import { BellRing, Globe, ShieldAlert, Sliders, Trash2, EyeOff, Volume2 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useToast } from '@/components/common/Toast';
 import { supabase } from '@/lib/supabase/client';
 import { deleteCurrentAccount } from '@/services/accountService';
+import { isSoundEnabled, playNotificationSound, setSoundEnabled } from '@/services/notificationSound';
+import {
+  getActivePushSubscription,
+  isPushSupported,
+  isVapidConfigured,
+  subscribeToPush,
+  unsubscribeFromPush,
+} from '@/services/pushService';
 import { ALL_CITIES } from '@/lib/config/regions';
 import type { DiscoveryLocation, Gender, UserPreferences, UserPrivacySettings } from '@/types/database';
 
@@ -18,6 +26,14 @@ export const SettingsPage: React.FC = () => {
   const [location, setLocation] = useState<DiscoveryLocation | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getActivePushSubscription().then((sub) => setPushSubscribed(Boolean(sub)));
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -231,6 +247,7 @@ export const SettingsPage: React.FC = () => {
               ['read_receipts_enabled', 'Send read receipts in chat'],
               ['notify_likes', 'Notify me on new likes'],
               ['notify_matches', 'Notify me on new matches'],
+              ['notify_messages', 'Notify me on new messages'],
             ] as const
           ).map(([key, label]) => (
             <label key={key} className="flex items-center justify-between py-1.5 text-sm text-slate-700 cursor-pointer">
@@ -245,6 +262,87 @@ export const SettingsPage: React.FC = () => {
           ))}
         </section>
       )}
+
+      {/* Sound & Phone Push Notifications */}
+      <section className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <BellRing className="w-5 h-5 text-[#FF4D78]" />
+          <h2 className="font-display font-bold text-lg">Phone Sound &amp; Push Alerts</h2>
+        </div>
+
+        <div className="flex items-center justify-between py-1 text-sm text-slate-700">
+          <div>
+            <p className="font-medium text-[#202124]">In-App Notification Sound</p>
+            <p className="text-xs text-slate-500">Plays a chime when a new like, match, or message arrives while open.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => playNotificationSound(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Volume2 className="w-3.5 h-3.5" /> Test
+            </button>
+            <input
+              type="checkbox"
+              checked={soundOn}
+              onChange={(e) => {
+                const next = e.target.checked;
+                setSoundOn(next);
+                setSoundEnabled(next);
+                if (next) playNotificationSound(true);
+              }}
+              aria-label="Toggle in-app notification sound"
+              className="w-4 h-4 accent-[#FF4D78]"
+            />
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-[#202124]">Background Phone Push Notifications</p>
+            <p className="text-xs text-slate-500">
+              Receive native phone notifications with sound even when the browser or app is closed.
+            </p>
+            {pushError && <p className="text-xs text-rose-600 mt-1">{pushError}</p>}
+          </div>
+          {!isPushSupported() ? (
+            <span className="text-xs text-slate-400">Not supported on this browser</span>
+          ) : !isVapidConfigured() ? (
+            <span className="text-xs text-amber-600 font-medium">Push key not configured</span>
+          ) : (
+            <button
+              type="button"
+              disabled={pushBusy}
+              onClick={async () => {
+                if (!user?.id) return;
+                setPushBusy(true);
+                setPushError(null);
+                try {
+                  if (pushSubscribed) {
+                    await unsubscribeFromPush(user.id);
+                    setPushSubscribed(false);
+                  } else {
+                    await subscribeToPush(user.id);
+                    setPushSubscribed(true);
+                  }
+                } catch (err) {
+                  setPushError(err instanceof Error ? err.message : 'Push setup failed');
+                } finally {
+                  setPushBusy(false);
+                }
+              }}
+              className={`px-4 py-2 rounded-full text-xs font-semibold shrink-0 transition-colors ${
+                pushSubscribed
+                  ? 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                  : 'gradient-brand text-white shadow-sm'
+              }`}
+            >
+              {pushBusy ? 'Updating...' : pushSubscribed ? 'Disable Push' : 'Enable Push'}
+            </button>
+          )}
+        </div>
+      </section>
 
       {/* Danger Zone */}
       <section className="bg-white rounded-3xl p-6 border border-rose-200 shadow-sm space-y-3">

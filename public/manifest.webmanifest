@@ -1,0 +1,17 @@
+{
+  "name": "Aalo — Meaningful Connections",
+  "short_name": "Aalo",
+  "description": "Privacy-first dating platform with all features free for every adult.",
+  "start_url": "/app/discover",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FF4D78",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

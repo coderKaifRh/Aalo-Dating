@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <defs>
+    <linearGradient id="aaloGrad" x1="0" y1="0" x2="192" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF4D78" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#aaloGrad)" />
+  <path
+    d="M96 144C96 144 42 110.4 42 74.4C42 56.8 55.8 44 72.4 44C82.4 44 91.2 49.2 96 57.2C100.8 49.2 109.6 44 119.6 44C136.2 44 150 56.8 150 74.4C150 110.4 96 144 96 144Z"
+    fill="#FFFFFF"
+  />
+</svg>
