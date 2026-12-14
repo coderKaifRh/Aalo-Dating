@@ -43,17 +43,63 @@ export const DiscoverPage: React.FC = () => {
   const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
   const [boostActiveUntil, setBoostActiveUntil] = useState<string | null>(null);
   const isDraggingRef = useRef(false);
+  const exploredHistoryRef = useRef<DiscoveryProfileCard[]>([]);
+
+  const rememberCards = useCallback((items: DiscoveryProfileCard[]) => {
+    if (items.length === 0) return;
+    const map = new Map(exploredHistoryRef.current.map((c) => [c.id, c]));
+    for (const item of items) {
+      map.set(item.id, item);
+    }
+    exploredHistoryRef.current = Array.from(map.values());
+  }, []);
 
   const loadDeck = useCallback(async (explored = includeExplored) => {
     setLoading(true);
     try {
+      let list: DiscoveryProfileCard[] = [];
       const { data, error } = await supabase.rpc('get_discovery_profiles', {
         p_limit: 20,
         p_mode: 'discover',
         p_include_explored: explored,
       });
-      if (error) throw error;
-      const list = (data ?? []) as DiscoveryProfileCard[];
+
+      if (error) {
+        const msg = (error.message ?? '').toLowerCase();
+        const isMissing3Arg =
+          error.code === 'PGRST202' ||
+          error.code === '42883' ||
+          msg.includes('could not find the function') ||
+          msg.includes('p_include_explored');
+
+        if (!isMissing3Arg) throw error;
+
+        // Fallback when migration 0015 has not been applied yet:
+        // fetch any newly added profiles first, then append previously explored ones
+        const { data: fallbackData, error: fallbackErr } = await supabase.rpc('get_discovery_profiles', {
+          p_limit: 20,
+          p_mode: 'discover',
+        });
+        if (fallbackErr) throw fallbackErr;
+
+        const fresh = ((fallbackData ?? []) as DiscoveryProfileCard[]).map((c) => ({
+          ...c,
+          is_new_profile: true,
+        }));
+        if (explored) {
+          const freshIds = new Set(fresh.map((c) => c.id));
+          const previous = exploredHistoryRef.current
+            .filter((c) => !freshIds.has(c.id))
+            .map((c) => ({ ...c, is_new_profile: false }));
+          list = [...fresh, ...previous];
+        } else {
+          list = fresh;
+        }
+      } else {
+        list = (data ?? []) as DiscoveryProfileCard[];
+      }
+
+      rememberCards(list);
       setCards(list);
       setCurrentIndex(0);
 
@@ -67,7 +113,7 @@ export const DiscoverPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [includeExplored, notify]);
+  }, [includeExplored, notify, rememberCards]);
 
   useEffect(() => {
     void loadDeck(false);
@@ -108,6 +154,7 @@ export const DiscoverPage: React.FC = () => {
         if (error) throw error;
 
         if (data?.matched && data?.conversation_id) {
+          exploredHistoryRef.current = exploredHistoryRef.current.filter((c) => c.id !== target.id);
           setMatchedModal({ profile: target, conversationId: data.conversation_id });
         } else if (direction === 'super_like') {
           notify('Super Like sent!', 'success', `${target.display_name} will be notified.`);
