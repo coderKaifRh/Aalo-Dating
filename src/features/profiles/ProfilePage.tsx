@@ -232,19 +232,26 @@ export const ProfilePage: React.FC = () => {
         .single();
       if (error || !inserted) throw error ?? new Error('Failed to create verification request');
 
-      const { data: fnData } = await supabase.functions.invoke('verify-selfie', {
+      const { data: fnData, error: fnError } = await supabase.functions.invoke('verify-selfie', {
         body: { requestId: inserted.id },
       });
 
-      if (fnData?.status === 'approved') {
+      if (fnError) {
+        setVerificationStatus({
+          status: 'rejected',
+          rejection_reason: fnError.message || 'Verification failed. Please try again.',
+        });
+      } else if (fnData?.status === 'approved') {
         setVerificationStatus({ status: 'approved' });
         await refreshProfile();
         notify('Profile verified!', 'success');
       } else if (fnData?.status === 'rejected') {
         setVerificationStatus({ status: 'rejected', rejection_reason: fnData.reason });
       } else {
-        setVerificationStatus({ status: 'pending' });
-        notify('Verification submitted', 'success', 'A moderator will review your selfie shortly.');
+        setVerificationStatus({
+          status: 'rejected',
+          rejection_reason: fnData?.reason || 'Verification could not be completed. Please try again.',
+        });
       }
     } catch (err) {
       notify('Submission failed', 'error', err instanceof Error ? err.message : 'Try again');

@@ -210,9 +210,10 @@ Respond ONLY with strict JSON:
     );
 
     if (!geminiResp.ok) {
-      console.error('[verify-selfie] Gemini API error', geminiResp.status);
+      const errBody = await geminiResp.text().catch(() => '');
+      console.error('[verify-selfie] Gemini API error', geminiResp.status, errBody);
       return new Response(
-        JSON.stringify({ status: 'pending', auto: false, reason: 'Queued for moderator review.' }),
+        JSON.stringify({ status: 'rejected', auto: true, reason: 'Verification service temporarily unavailable. Please try again.' }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -224,7 +225,7 @@ Respond ONLY with strict JSON:
       match = JSON.parse(rawText) as FaceMatchResult;
     } catch {
       return new Response(
-        JSON.stringify({ status: 'pending', auto: false, reason: 'Queued for moderator review.' }),
+        JSON.stringify({ status: 'rejected', auto: true, reason: 'Could not read verification result. Please retake your selfie.' }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -232,7 +233,7 @@ Respond ONLY with strict JSON:
     const now = new Date().toISOString();
     const confidence = typeof match.confidence === 'number' ? match.confidence : 0;
 
-    if (match.is_same_person && match.is_live_selfie && confidence >= 0.8) {
+    if (match.is_same_person && match.is_live_selfie && confidence >= 0.65) {
       await Promise.all([
         adminClient
           .from('verification_requests')
@@ -267,38 +268,31 @@ Respond ONLY with strict JSON:
       );
     }
 
-    if ((match.is_same_person === false && confidence >= 0.7) || match.is_live_selfie === false) {
-      const rejectionReason =
-        match.reason || 'Selfie did not clearly match your primary profile photo. Please try again.';
+    const rejectionReason =
+      match.reason || 'Selfie did not clearly match your primary profile photo. Please try again in good lighting.';
 
-      await Promise.all([
-        adminClient
-          .from('verification_requests')
-          .update({ status: 'rejected', rejection_reason: rejectionReason, reviewed_at: now })
-          .eq('id', verReq.id),
-        adminClient.from('audit_logs').insert({
-          actor_id: user.id,
-          action: 'verification.auto_rejected',
-          target_type: 'verification_request',
-          target_id: verReq.id,
-          metadata: { confidence, reason: rejectionReason },
-        }),
-        adminClient.from('notifications').insert({
-          user_id: user.id,
-          type: 'verification',
-          title: 'Verification Update',
-          body: rejectionReason,
-        }),
-      ]);
-
-      return new Response(
-        JSON.stringify({ status: 'rejected', auto: true, confidence, reason: rejectionReason }),
-        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    await Promise.all([
+      adminClient
+        .from('verification_requests')
+        .update({ status: 'rejected', rejection_reason: rejectionReason, reviewed_at: now })
+        .eq('id', verReq.id),
+      adminClient.from('audit_logs').insert({
+        actor_id: user.id,
+        action: 'verification.auto_rejected',
+        target_type: 'verification_request',
+        target_id: verReq.id,
+        metadata: { confidence, reason: rejectionReason },
+      }),
+      adminClient.from('notifications').insert({
+        user_id: user.id,
+        type: 'verification',
+        title: 'Verification Update',
+        body: rejectionReason,
+      }),
+    ]);
 
     return new Response(
-      JSON.stringify({ status: 'pending', auto: false, confidence, reason: 'Queued for moderator review.' }),
+      JSON.stringify({ status: 'rejected', auto: true, confidence, reason: rejectionReason }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err) {
