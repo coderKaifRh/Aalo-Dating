@@ -19,6 +19,7 @@ export interface AppDependencies {
 
 export function createApp(deps: AppDependencies = {}) {
   const app = express();
+  app.set('trust proxy', 1);
   const db = deps.db ?? createDatabase();
   const storage = deps.storage ?? storageService;
   const aiClient = deps.aiClient ?? callPythonAIService;
@@ -33,7 +34,11 @@ export function createApp(deps: AppDependencies = {}) {
   app.use(
     cors({
       origin(origin, cb) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (
+          !origin ||
+          allowedOrigins.includes(origin) ||
+          /^https:\/\/aalo-dating[a-z0-9-]*\.vercel\.app$/.test(origin)
+        ) {
           return cb(null, true);
         }
         return cb(new Error('Origin not allowed by CORS'));

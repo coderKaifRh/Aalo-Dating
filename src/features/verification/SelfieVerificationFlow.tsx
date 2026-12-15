@@ -110,6 +110,16 @@ export const SelfieVerificationFlow: React.FC<SelfieVerificationFlowProps> = ({ 
     };
   }, [loadStatus, stopCamera]);
 
+  // Attach active MediaStream once the camera <video> element mounts
+  useEffect(() => {
+    if (step !== 'camera' || !streamRef.current || !videoRef.current) return;
+    const videoEl = videoRef.current;
+    if (videoEl.srcObject !== streamRef.current) {
+      videoEl.srcObject = streamRef.current;
+      void videoEl.play().catch(() => undefined);
+    }
+  }, [step, cameraReady]);
+
   // Poll while backend AI service processes the submitted video
   useEffect(() => {
     if (step !== 'processing') return;

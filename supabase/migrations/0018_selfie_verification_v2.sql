@@ -282,3 +282,18 @@ BEGIN
   );
 END;
 $$;
+
+-- 9. Explicit Role Grants for Supabase service_role and authenticated users
+GRANT USAGE ON SCHEMA public TO service_role, authenticated;
+GRANT ALL ON TABLE
+  public.verification_sessions,
+  public.verification_media,
+  public.verification_results,
+  public.verification_audit_logs
+TO service_role;
+
+GRANT SELECT ON TABLE
+  public.verification_sessions,
+  public.verification_media,
+  public.verification_results
+TO authenticated;
