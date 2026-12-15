@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Profile {
+  id                String    @id @db.Uuid
+  email             String?   @unique
+  displayName       String?   @map("display_name")
+  isVerified        Boolean   @default(false) @map("is_verified")
+  verificationLevel String    @default("none") @map("verification_level")
+  verifiedAt        DateTime? @map("verified_at") @db.Timestamptz
+
+  sessions          VerificationSession[]
+  media             VerificationMedia[]
+  results           VerificationResult[]
+  reviewedResults   VerificationResult[]   @relation("ReviewedBy")
+  auditLogs         VerificationAuditLog[] @relation("UserAuditLogs")
+  actorAuditLogs    VerificationAuditLog[] @relation("ActorAuditLogs")
+
+  @@map("profiles")
+}
+
+model VerificationSession {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String    @map("user_id") @db.Uuid
+  status            String    @default("NOT_STARTED")
+  challenges        Json      @default("[]")
+  consentAcceptedAt DateTime? @map("consent_accepted_at") @db.Timestamptz
+  startedAt         DateTime  @default(now()) @map("started_at") @db.Timestamptz
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz
+  retryCount        Int       @default(0) @map("retry_count")
+  failureReason     String?   @map("failure_reason")
+  ipHash            String?   @map("ip_hash")
+  userAgentHash     String?   @map("user_agent_hash")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  user      Profile                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media     VerificationMedia[]
+  result    VerificationResult?
+  auditLogs VerificationAuditLog[]
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@map("verification_sessions")
+}
+
+model VerificationMedia {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId     String    @map("session_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  storageKey    String    @map("storage_key")
+  mediaType     String    @map("media_type")
+  byteSize      Int       @map("byte_size")
+  durationMs    Int?      @map("duration_ms")
+  sha256Hash    String    @map("sha256_hash")
+  encryptionIv  String    @map("encryption_iv")
+  encryptionTag String    @map("encryption_tag")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz
+
+  session VerificationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    Profile             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@map("verification_media")
+}
+
+model VerificationResult {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId       String    @unique @map("session_id") @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  livenessStatus  String    @map("liveness_status")
+  livenessScore   Float?    @map("liveness_score")
+  faceMatchStatus String    @map("face_match_status")
+  faceMatchScore  Float?    @map("face_match_score")
+  qualityStatus   String    @map("quality_status")
+  qualityDetails  Json      @default("{}") @map("quality_details")
+  antiSpoofDetails Json     @default("{}") @map("anti_spoof_details")
+  decision        String
+  reviewReason    String?   @map("review_reason")
+  modelVersion    String    @map("model_version")
+  reviewedBy      String?   @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  session  VerificationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user     Profile             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewer Profile?            @relation("ReviewedBy", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([decision, createdAt(sort: Asc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("verification_results")
+}
+
+model VerificationAuditLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  sessionId String?  @map("session_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  eventType String   @map("event_type")
+  timestamp DateTime @default(now()) @db.Timestamptz
+  metadata  Json     @default("{}")
+
+  user    Profile              @relation("UserAuditLogs", fields: [userId], references: [id], onDelete: Cascade)
+  session VerificationSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  actor   Profile?             @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, timestamp(sort: Desc)])
+  @@index([sessionId, timestamp(sort: Desc)])
+  @@map("verification_audit_logs")
+}

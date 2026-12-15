@@ -27,8 +27,8 @@ export const PrivacyPolicyPage: React.FC = () => (
     <p>Aalo collects only the information needed to operate a safe, adult-only (18+) dating platform.</p>
     <h2 className="font-semibold text-[#202124] text-base pt-2">1. Location & Metadata Protection</h2>
     <p>Exact GPS coordinates are never stored in public profile fields. Uploaded photos have EXIF metadata (including GPS tags) stripped before storage, and private media is accessed through short-lived signed URLs.</p>
-    <h2 className="font-semibold text-[#202124] text-base pt-2">2. Verification Media Retention</h2>
-    <p>Selfie verification images are stored in a restricted private bucket accessible only to authorized moderators and are scheduled for deletion within 30 days of review.</p>
+    <h2 className="font-semibold text-[#202124] text-base pt-2">2. Biometric &amp; Selfie Verification Privacy</h2>
+    <p>Selfie verification is optional and requires your explicit consent before processing. Submitted verification videos are encrypted at rest with AES-256-GCM in private storage, processed solely for liveness detection and profile photo matching, and automatically purged within 24 hours. Facial embeddings are never made public, never used for advertising or cross-service identification, and you can delete your verification records at any time from Settings or Profile.</p>
     <h2 className="font-semibold text-[#202124] text-base pt-2">3. Account Deletion</h2>
     <p>You may permanently delete your account from Settings at any time. Deletion removes your profile, matches, messages, and stored photos.</p>
   </LegalShell>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BellRing, Globe, ShieldAlert, Sliders, Trash2, EyeOff, Volume2 } from 'lucide-react';
+import { BellRing, Globe, ShieldAlert, ShieldCheck, Sliders, Trash2, EyeOff, Volume2 } from 'lucide-react';
+import { SelfieVerificationFlow } from '@/features/verification/SelfieVerificationFlow';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useToast } from '@/components/common/Toast';
 import { supabase } from '@/lib/supabase/client';
@@ -116,6 +117,15 @@ export const SettingsPage: React.FC = () => {
         <h1 className="font-display text-2xl font-bold">Settings & Controls</h1>
         <p className="text-sm text-slate-600">All filters, Passport, and privacy controls are free.</p>
       </div>
+
+      {/* Identity & Selfie Verification */}
+      <section className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-sky-500" />
+          <h2 className="font-display font-bold text-lg">Identity & Selfie Verification</h2>
+        </div>
+        <SelfieVerificationFlow />
+      </section>
 
       {/* Discovery Filters */}
       {prefs && (

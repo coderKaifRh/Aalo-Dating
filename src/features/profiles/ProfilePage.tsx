@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   Camera,
-  CheckCircle2,
   Eye,
   Loader2,
   ShieldCheck,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useToast } from '@/components/common/Toast';
+import { SelfieVerificationFlow } from '@/features/verification/SelfieVerificationFlow';
 import { supabase } from '@/lib/supabase/client';
 import { SUPPORTED_COUNTRIES, getCountryByCode } from '@/lib/config/regions';
 import { HOBBY_OPTIONS, PROFILE_PROMPT_QUESTIONS } from '@/lib/config/prompts';
@@ -37,11 +37,6 @@ export const ProfilePage: React.FC = () => {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState<{
-    status: 'pending' | 'approved' | 'rejected';
-    rejection_reason?: string | null;
-  } | null>(null);
 
   const {
     register,
@@ -80,14 +75,7 @@ export const ProfilePage: React.FC = () => {
       supabase.from('user_photos').select('*').eq('user_id', user.id).order('position'),
       supabase.from('interests').select('*').order('category'),
       supabase.from('user_interests').select('interest_id').eq('user_id', user.id),
-      supabase
-        .from('verification_requests')
-        .select('status, rejection_reason')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]).then(async ([phRes, intRes, uiRes, verRes]) => {
+    ]).then(async ([phRes, intRes, uiRes]) => {
       const ph = (phRes.data ?? []) as UserPhoto[];
       setPhotos(ph);
       if (ph.length > 0) {
@@ -96,11 +84,6 @@ export const ProfilePage: React.FC = () => {
       }
       setInterests((intRes.data ?? []) as Interest[]);
       setSelectedInterestIds((uiRes.data ?? []).map((r: { interest_id: string }) => r.interest_id));
-      if (verRes.data) {
-        setVerificationStatus(
-          verRes.data as { status: 'pending' | 'approved' | 'rejected'; rejection_reason?: string | null }
-        );
-      }
     });
   }, [user?.id]);
 
@@ -204,61 +187,6 @@ export const ProfilePage: React.FC = () => {
     await supabase.from('user_photos').delete().eq('id', photo.id);
     setPhotos((prev) => prev.filter((p) => p.id !== photo.id));
     notify('Photo removed', 'info');
-  };
-
-  const handleSelfieVerification = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user?.id) return;
-    if (photos.length === 0) {
-      setVerificationStatus({
-        status: 'rejected',
-        rejection_reason: 'Please upload at least one profile photo first so we can match your face.',
-      });
-      e.target.value = '';
-      return;
-    }
-    setVerifying(true);
-    try {
-      const uploaded = await uploadValidatedImage(file, 'verification-selfies');
-      const { data: inserted, error } = await supabase
-        .from('verification_requests')
-        .insert({
-          user_id: user.id,
-          verification_type: 'selfie',
-          selfie_storage_path: uploaded.storage_path,
-          pose_prompt: 'Look directly at the camera with a natural smile',
-        })
-        .select('id')
-        .single();
-      if (error || !inserted) throw error ?? new Error('Failed to create verification request');
-
-      const { data: fnData, error: fnError } = await supabase.functions.invoke('verify-selfie', {
-        body: { requestId: inserted.id },
-      });
-
-      if (fnError) {
-        setVerificationStatus({
-          status: 'rejected',
-          rejection_reason: fnError.message || 'Verification failed. Please try again.',
-        });
-      } else if (fnData?.status === 'approved') {
-        setVerificationStatus({ status: 'approved' });
-        await refreshProfile();
-        notify('Profile verified!', 'success');
-      } else if (fnData?.status === 'rejected') {
-        setVerificationStatus({ status: 'rejected', rejection_reason: fnData.reason });
-      } else {
-        setVerificationStatus({
-          status: 'rejected',
-          rejection_reason: fnData?.reason || 'Verification could not be completed. Please try again.',
-        });
-      }
-    } catch (err) {
-      notify('Submission failed', 'error', err instanceof Error ? err.message : 'Try again');
-    } finally {
-      setVerifying(false);
-      e.target.value = '';
-    }
   };
 
   if (!profile) {
@@ -368,44 +296,12 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {/* Selfie Verification */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm">
+            <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">
               <div className="flex items-center gap-2">
                 <ShieldCheck className={`w-5 h-5 ${profile.is_verified ? 'text-sky-500' : 'text-slate-400'}`} />
                 <h2 className="font-display font-bold text-base">Selfie Verification</h2>
               </div>
-              {profile.is_verified ? (
-                <p className="mt-2 text-xs text-emerald-600 font-medium flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4" /> Your profile is selfie-verified!
-                </p>
-              ) : (
-                <>
-                  <p className="mt-2 text-xs text-slate-600">
-                    Take a clear selfie looking directly at the camera with a natural smile. Our automated check compares it with your primary photo.
-                  </p>
-                  {verificationStatus?.status === 'pending' && (
-                    <p className="mt-2 text-xs font-medium text-amber-600">
-                      Status: Pending moderator review.
-                    </p>
-                  )}
-                  {verificationStatus?.status === 'rejected' && (
-                    <p className="mt-2 text-xs font-medium text-rose-600">
-                      {verificationStatus.rejection_reason || 'Verification not approved. Please try again.'}
-                    </p>
-                  )}
-                  <label className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold cursor-pointer hover:bg-slate-50">
-                    {verifying && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    {verifying ? 'Verifying...' : 'Take / Upload Verification Selfie'}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      capture="user"
-                      className="hidden"
-                      onChange={handleSelfieVerification}
-                      disabled={verifying}
-                    />
-                  </label>
-                </>
-              )}
+              <SelfieVerificationFlow onVerified={() => void refreshProfile()} />
             </div>
           </div>
 

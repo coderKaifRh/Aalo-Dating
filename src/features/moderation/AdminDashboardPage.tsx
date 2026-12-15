@@ -23,6 +23,7 @@ import { supabase } from '@/lib/supabase/client';
 import { useAuth } from '@/app/providers/AuthProvider';
 import { useToast } from '@/components/common/Toast';
 import { fetchSignedUrls } from '@/services/mediaService';
+import { AdminVerificationQueue } from '@/features/moderation/AdminVerificationQueue';
 import type { ProfilePrompt } from '@/types/database';
 
 interface ReportItem {
@@ -365,6 +366,9 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* AI Verification v2 Queue */}
+      <AdminVerificationQueue />
 
       {/* Selfie Verification Queue */}
       <section className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm space-y-4">

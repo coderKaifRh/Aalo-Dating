@@ -34,3 +34,18 @@ Thumbs.db
 
 # Supabase local
 supabase/.temp/
+
+.vercel
+.env*
+
+!.env.example
+
+# Python AI Service
+ai-service/.venv/
+**/__pycache__/
+**/.pytest_cache/
+ai-service/models/*.onnx
+
+# Verification Server
+server/dist/
+server/.private-biometric-store/
