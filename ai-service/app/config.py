@@ -8,7 +8,7 @@ class AISettings(BaseSettings):
     auto_download_models: bool = True
 
     # Frame sampling & video limits
-    max_sampled_frames: int = 16
+    max_sampled_frames: int = 8
     min_usable_frames: int = 3
     min_video_duration_ms: int = 1500
     max_video_duration_ms: int = 20000

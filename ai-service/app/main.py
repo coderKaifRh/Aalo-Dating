@@ -13,9 +13,17 @@ from app.services.face_embedding import FaceEmbeddingService
 from app.services.face_matching import FaceMatchingService
 from app.services.face_quality import FaceQualityService
 from app.services.liveness_detection import LivenessDetectionService
+from app.services.model_registry import registry
 from app.services.verification_decision import VerificationDecisionService
 
 app = FastAPI(title="Aalo Biometric Verification AI Service", version="1.0.0")
+
+
+@app.on_event("startup")
+def warmup_models():
+    registry.get_yunet((320, 320))
+    registry.get_sface()
+    registry.get_mp_face_mesh()
 
 detection_service = FaceDetectionService()
 quality_service = FaceQualityService()
@@ -67,10 +75,19 @@ def _sample_video_frames(video_bytes: bytes, suffix: str = ".webm") -> List[np.n
     return frames
 
 
+def _resize_for_inference(img: np.ndarray, max_dim: int = 640) -> np.ndarray:
+    h, w = img.shape[:2]
+    longest = max(h, w)
+    if longest <= max_dim:
+        return img
+    scale = max_dim / float(longest)
+    return cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+
+
 def _decode_image_bytes(data: bytes) -> Optional[np.ndarray]:
     arr = np.frombuffer(data, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    return img
+    return _resize_for_inference(img) if img is not None else None
 
 
 @app.get("/health")
@@ -107,6 +124,8 @@ async def analyze_verification(
 
     if not frames:
         raise HTTPException(status_code=422, detail="Could not decode any video frames from submitted media")
+
+    frames = [_resize_for_inference(f) for f in frames]
 
     profile_images: List[np.ndarray] = []
     for p_file in profile_photos:

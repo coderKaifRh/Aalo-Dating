@@ -51,7 +51,7 @@ export async function callPythonAIService(params: {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
+  const timeout = setTimeout(() => controller.abort(), 90_000);
   try {
     const resp = await fetch(`${env.AI_SERVICE_URL}/analyze-verification`, {
       method: 'POST',

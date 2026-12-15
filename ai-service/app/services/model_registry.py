@@ -68,8 +68,8 @@ class ModelRegistry:
         if self._mp_face_mesh is None:
             self._mp_face_mesh = mp.solutions.face_mesh.FaceMesh(
                 static_image_mode=False,
-                max_num_faces=3,
-                refine_landmarks=True,
+                max_num_faces=2,
+                refine_landmarks=False,
                 min_detection_confidence=0.5,
                 min_tracking_confidence=0.5,
             )
