@@ -112,18 +112,22 @@ ALTER TABLE public.verification_results ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.verification_audit_logs ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies: Users can read their own sessions & results; admins can read all
+DROP POLICY IF EXISTS "Users read own verification sessions or admin" ON public.verification_sessions;
 CREATE POLICY "Users read own verification sessions or admin"
   ON public.verification_sessions FOR SELECT
   USING (auth.uid() = user_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Users read own verification media metadata or admin" ON public.verification_media;
 CREATE POLICY "Users read own verification media metadata or admin"
   ON public.verification_media FOR SELECT
   USING (auth.uid() = user_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Users read own verification results or admin" ON public.verification_results;
 CREATE POLICY "Users read own verification results or admin"
   ON public.verification_results FOR SELECT
   USING (auth.uid() = user_id OR public.is_admin());
 
+DROP POLICY IF EXISTS "Admins read verification audit logs" ON public.verification_audit_logs;
 CREATE POLICY "Admins read verification audit logs"
   ON public.verification_audit_logs FOR SELECT
   USING (public.is_admin());
@@ -139,6 +143,7 @@ VALUES (
 )
 ON CONFLICT (id) DO NOTHING;
 
+DROP POLICY IF EXISTS "Users upload own verification video" ON storage.objects;
 CREATE POLICY "Users upload own verification video"
   ON storage.objects FOR INSERT TO authenticated
   WITH CHECK (
@@ -146,6 +151,7 @@ CREATE POLICY "Users upload own verification video"
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
 
+DROP POLICY IF EXISTS "Owner or admin read verification video" ON storage.objects;
 CREATE POLICY "Owner or admin read verification video"
   ON storage.objects FOR SELECT TO authenticated
   USING (
@@ -153,6 +159,7 @@ CREATE POLICY "Owner or admin read verification video"
     AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin())
   );
 
+DROP POLICY IF EXISTS "Owner or admin delete verification video" ON storage.objects;
 CREATE POLICY "Owner or admin delete verification video"
   ON storage.objects FOR DELETE TO authenticated
   USING (
