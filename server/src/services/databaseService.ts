@@ -393,13 +393,17 @@ export class SupabaseVerificationDatabase implements VerificationDatabase {
   }
 
   async getUserProfilePhotoPaths(userId: string) {
-    const { data } = await this.client
+    const { data, error } = await this.client
       .from('user_photos')
       .select('storage_path')
       .eq('user_id', userId)
       .order('is_primary', { ascending: false })
       .order('position', { ascending: true })
       .limit(6);
+    if (error) {
+      console.error('[SupabaseVerificationDatabase] getUserProfilePhotoPaths error:', error.message);
+      return [];
+    }
     return ((data as Array<{ storage_path: string }>) ?? []).map((r) => r.storage_path).filter(Boolean);
   }
 

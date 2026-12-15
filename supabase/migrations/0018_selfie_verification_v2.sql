@@ -289,7 +289,12 @@ GRANT ALL ON TABLE
   public.verification_sessions,
   public.verification_media,
   public.verification_results,
-  public.verification_audit_logs
+  public.verification_audit_logs,
+  public.user_photos,
+  public.profiles,
+  public.profile_verifications,
+  public.notifications,
+  public.admin_roles
 TO service_role;
 
 GRANT SELECT ON TABLE
